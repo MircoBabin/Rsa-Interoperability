@@ -29,7 +29,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 */
 
 /*
-Version: 22 january 2026
+Version: 7 august 2026
 
 Minimal Php 7 version is required.
 */
@@ -185,6 +185,54 @@ class RsaEncryption
 
         $this->loadPublicKey($pemPublicKey);
         $this->loadPrivateKey($pemPrivateKey, $privateKeyPassword);
+    }
+
+    public function getPublicKeyAsDER()
+    {
+        /*
+        The public key PEM format looks like:
+        -----BEGIN PUBLIC KEY-----
+        ...base64 encoded...
+        ...base64 encoded...
+        ... === ...
+        -----END PUBLIC KEY-----
+
+        This must be converted to DER encoding for Browser javascript function window.crypto.subtle.importKey('spki') SubjectPublicKeyInfo.
+        Decode the ...base64 encoded... part. This is the correct DER encoding.
+        */
+
+        $keyData = openssl_pkey_get_details($this->publicKey);
+        if (false === $keyData) {
+            throw new \Exception('openssl_pkey_get_details failed: '.openssl_error_string());
+        }
+        if (!isset($keyData['key'])) {
+            throw new \Exception('openssl_pkey_get_details failed, no [\'key\'] index: '.var_export($keyData, true));
+        }
+        $pemPublicKey = $keyData['key'];
+
+        $beginMarker = '-----BEGIN PUBLIC KEY-----';
+        $endMarker = '-----END PUBLIC KEY-----';
+
+        $p1 = strpos($pemPublicKey, $beginMarker);
+        if (false === $p1) {
+            throw new \Exception($beginMarker.' begin marker not found.');
+        }
+        $p1 += strlen($beginMarker);
+
+        $p2 = strpos($pemPublicKey, $endMarker, $p1);
+        if (false === $p2) {
+            throw new \Exception($endMarker.' end marker not found.');
+        }
+
+        $base64 = substr($pemPublicKey, $p1, $p2 - $p1);
+        $base64 = preg_replace('/\s+/', '', $base64); // strip all whitespace
+
+        $der = base64_decode($base64);
+        if (false === $der) {
+            throw new \Exception('Base64 decode failed.');
+        }
+
+        return $der;
     }
 
     private function loadPublicKey($pemPublicKey)
