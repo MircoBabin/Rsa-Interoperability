@@ -4,6 +4,8 @@
 # Rsa / Aes256 Interoperability
 Rsa / Aes256 interoperability is a library to transfer data encrypted between platforms, using the PEM keypair format. Currently the C# and Php platform are supported.
 
+Delphi is also supported using the commercial product Secure Blackbox from /n Software.
+
 # Usage
 
 Rsa cannot encrypt large chunks of information. Aes256 is required for this. Use the following algorithm: 
@@ -66,6 +68,12 @@ require_once __DIR__.'/RsaEncryption.php';
 
 use RsaInteroperability\RsaEncryption;
 ```
+
+# Delphi via Secure Blackbox
+
+Secure Blackbox is a commercial product made by /n Software. See https://www.nsoftware.com/sbb
+
+See the src/Delphi-SecureBlackBox-nSoftware folder.
 
 # Contributions
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md "contributing") before making any contribution!
