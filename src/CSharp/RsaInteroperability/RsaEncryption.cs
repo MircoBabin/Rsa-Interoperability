@@ -27,7 +27,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 */
 
 /*
-Version: 22 january 2026
+Version: 10 august 2026
 
 Minimal Dot Net 4.7 is required.
 */
@@ -203,7 +203,8 @@ namespace RsaInteroperability
 
                 return true;
             }
-            catch  {
+            catch
+            {
                 return false;
             }
 
@@ -294,6 +295,7 @@ namespace RsaInteroperability
 
         public class AesEncryptOptions
         {
+            public bool sha256Prefixed = false;
         }
 
         public class AesEncrypted
@@ -312,10 +314,34 @@ namespace RsaInteroperability
 
                 using (var encryptor = aes.CreateEncryptor())
                 {
+                    byte[] encrypted;
+                    if (options != null && options.sha256Prefixed)
+                    {
+                        var encryptedHash = new byte[32];
+                        using (var sha256 = new SHA256Managed())
+                        {
+                            var dataSha256 = sha256.ComputeHash(data);
+                            if (dataSha256.Length != 32)
+                                throw new Exception("sha256 must produce 32 bytes hash, but produced " + dataSha256.Length + " bytes.");
+
+                            encryptor.TransformBlock(dataSha256, 0, 32, encryptedHash, 0);
+                        }
+
+                        var encryptedData = encryptor.TransformFinalBlock(data, 0, data.Length);
+
+                        encrypted = new byte[encryptedHash.Length + encryptedData.Length];
+                        Array.Copy(encryptedHash, 0, encrypted, 0, 32);
+                        Array.Copy(encryptedData, 0, encrypted, 32, encryptedData.Length);
+                    }
+                    else
+                    {
+                        encrypted = encryptor.TransformFinalBlock(data, 0, data.Length);
+                    }
+
                     return new AesEncrypted()
                     {
                         iv = aes.IV,
-                        encrypted = encryptor.TransformFinalBlock(data, 0, data.Length),
+                        encrypted = encrypted,
                     };
                 }
             }
@@ -335,10 +361,38 @@ namespace RsaInteroperability
                 aes.Key = aes256SymmetricKey;
                 aes.IV = iv;
 
+                byte[] data;
                 using (var decryptor = aes.CreateDecryptor())
                 {
-                    return decryptor.TransformFinalBlock(encrypted, 0, encrypted.Length);
+                    data = decryptor.TransformFinalBlock(encrypted, 0, encrypted.Length);
                 }
+
+                if (options != null && options.sha256Prefixed)
+                {
+                    if (data.Length < 32)
+                        throw new Exception("sha256 prefixed data must be at least 32 bytes, but is " + data.Length + " bytes.");
+                    var dataSha256 = new byte[32];
+                    Array.Copy(data, 0, dataSha256, 0, 32);
+
+                    var dataData = new byte[data.Length - 32];
+                    Array.Copy(data, 32, dataData, 0, dataData.Length);
+                    data = dataData;
+
+                    using (var sha256 = new SHA256Managed())
+                    {
+                        var compareSha256 = sha256.ComputeHash(data);
+                        if (dataSha256.Length != 32)
+                            throw new Exception("sha256 must produce 32 bytes hash, but produced " + dataSha256.Length + " bytes.");
+
+                        for (var i = 0; i < 32; i++)
+                        {
+                            if (compareSha256[i] != dataSha256[i])
+                                throw new Exception("Decrypted prefixed sha256 does not match.");
+                        }
+                    }
+                }
+
+                return data;
             }
         }
 
@@ -591,32 +645,32 @@ namespace RsaInteroperability
                 This method exposes the Win32 LocalAlloc function from Kernel32.dll.
                 */
 
-                public enum Ownership { Owned_FreeOnDispose, NotOwned_DoNotFree}
+                public enum Ownership { Owned_FreeOnDispose, NotOwned_DoNotFree }
 
                 public IntPtr handle { get; private set; }
                 public uint size { get; private set; }
 
-                private Ownership _owenership;
+                private Ownership _ownership;
 
                 public LocalAllocHandle(IntPtr handle, uint size, Ownership ownership)
                 {
                     this.handle = handle;
                     this.size = size;
-                    this._owenership = ownership;
+                    this._ownership = ownership;
                 }
 
                 public LocalAllocHandle(uint size)
                 {
                     this.handle = Marshal.AllocHGlobal((int)size);
                     this.size = size;
-                    this._owenership = Ownership.Owned_FreeOnDispose;
+                    this._ownership = Ownership.Owned_FreeOnDispose;
                 }
 
                 public LocalAllocHandle(byte[] data)
                 {
                     this.handle = Marshal.AllocHGlobal(data.Length);
                     this.size = (uint)data.Length;
-                    this._owenership = Ownership.Owned_FreeOnDispose;
+                    this._ownership = Ownership.Owned_FreeOnDispose;
 
                     Marshal.Copy(data, 0, handle, data.Length);
                 }
@@ -641,7 +695,7 @@ namespace RsaInteroperability
                 {
                     if (handle != IntPtr.Zero)
                     {
-                        if (_owenership == Ownership.Owned_FreeOnDispose)
+                        if (_ownership == Ownership.Owned_FreeOnDispose)
                             Marshal.FreeHGlobal(handle);
                         handle = IntPtr.Zero;
                         size = 0;
@@ -656,12 +710,3 @@ namespace RsaInteroperability
         }
     }
 }
-
-// https://jpassing.com/2021/12/05/importing-rsa-public-keys-in-downlevel-dotnet-and-dotnet-framework-versions/
-
-// https://gist.github.com/aleks-f/21d8ebf5547e17e71c92
-
-// https://www.idrix.fr/Root/Samples/capi_pem.cpp
-
-// https://pastebin.com/jxAm7fsb
-
