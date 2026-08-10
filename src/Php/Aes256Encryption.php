@@ -29,7 +29,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 */
 
 /*
-Version: 7 august 2026
+Version: 10 august 2026
 
 Minimal Php 7 version is required.
 */
@@ -125,7 +125,7 @@ class Aes256Encryption
         if (isset($options['sha256Prefixed']) && true === $options['sha256Prefixed']) {
             $dataSha256 = hash('sha256', $data, true);
             if (32 !== strlen($dataSha256)) {
-                throw new \Exception('sha256 must produce 32 bytes hash, but produced ' + strlen($dataSha256) + ' bytes.');
+                throw new \Exception('sha256 must produce 32 bytes hash, but produced '.strlen($dataSha256).' bytes.');
             }
 
             $encrypted = openssl_encrypt($dataSha256.$data, $method, $symmetricKey, OPENSSL_RAW_DATA, $iv); // uses Pkcs#7 padding
@@ -166,7 +166,7 @@ class Aes256Encryption
 
         if (isset($options['sha256Prefixed']) && true === $options['sha256Prefixed']) {
             if (strlen($data) < 32) {
-                throw new \Exception('sha256 prefixed data must be at least 32 bytes, but is ' + strlen($data) + ' bytes.');
+                throw new \Exception('sha256 prefixed data must be at least 32 bytes, but is '.strlen($data).' bytes.');
             }
 
             $dataSha256 = substr($data, 0, 32);
@@ -174,7 +174,7 @@ class Aes256Encryption
 
             $compareSha256 = hash('sha256', $data, true);
             if (32 !== strlen($compareSha256)) {
-                throw new \Exception('sha256 must produce 32 bytes hash, but produced ' + strlen($compareSha256) + ' bytes.');
+                throw new \Exception('sha256 must produce 32 bytes hash, but produced '.strlen($compareSha256).' bytes.');
             }
 
             if ($compareSha256 !== $dataSha256) {
