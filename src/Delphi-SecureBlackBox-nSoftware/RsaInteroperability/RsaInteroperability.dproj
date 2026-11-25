@@ -101,6 +101,7 @@
         <DCCReference Include="WinRandomBytes.pas"/>
         <DCCReference Include="MainProgram.pas"/>
         <DCCReference Include="UTF8NoBOMEncoding.pas"/>
+        <DCCReference Include="BcryptPasswordHashing.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

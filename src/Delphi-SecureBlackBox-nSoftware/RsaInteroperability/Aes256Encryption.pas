@@ -88,7 +88,7 @@ begin
     if not Assigned(FSymmetricKey) then
         raise Exception.Create('aes256SymmetricKey is not assigned');
 
-    Result := FSymmetricKey.Key.Key;
+    Result := FSymmetricKey.Key.Value;
     if (Length(Result) <> 32) then
         raise Exception.Create('aes256SymmetricKey must have length of 32 bytes, but is '+IntToStr(Length(Result))+' bytes.');
 end;

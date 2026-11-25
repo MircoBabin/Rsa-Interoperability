@@ -10,7 +10,8 @@ uses
   RsaEncryption in 'RsaEncryption.pas',
   WinRandomBytes in 'WinRandomBytes.pas',
   MainProgram in 'MainProgram.pas',
-  UTF8NoBOMEncoding in 'UTF8NoBOMEncoding.pas';
+  UTF8NoBOMEncoding in 'UTF8NoBOMEncoding.pas',
+  BcryptPasswordHashing in 'BcryptPasswordHashing.pas';
 
 var Main : MainProgram.Main;
 begin

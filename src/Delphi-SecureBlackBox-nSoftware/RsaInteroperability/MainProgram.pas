@@ -15,12 +15,13 @@ private
     procedure FromWebsite();
     procedure FromPrivateSide();
 
+    procedure FromBcrypt();
 public
     constructor Create(ExecutableFilename : string; CmdLine : string);
 end;
 
 implementation
-Uses SysUtils, IOUtils, RsaEncryption, UTF8NoBOMEncoding, System.NetEncoding;
+Uses SysUtils, IOUtils, RsaEncryption, UTF8NoBOMEncoding, System.NetEncoding, BCryptPasswordHashing;
 
 constructor Main.Create(ExecutableFilename : string; CmdLine : string);
 var RootPath : string;
@@ -35,6 +36,8 @@ begin
 
     FromWebsite();
     FromPrivateSide();
+
+    FromBcrypt();
 end;
 
 procedure Main.RetrieveProgramPath(ExecutableFilename : string);
@@ -192,6 +195,17 @@ begin
 
         if Assigned(rsa) then
             FreeAndNil(rsa);
+    end;
+end;
+
+procedure Main.FromBcrypt();
+var bcrypt : TBcryptPasswordHashing;
+begin
+    bcrypt := TBcryptPasswordHashing.Create();
+    try
+        bcrypt.TestImplementation();
+    finally
+        FreeAndNil(bcrypt);
     end;
 end;
 
